@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { InsightError, fetchDescription, fetchInsight } from "@/lib/insight-client";
 import { CONFIGS, LANGUAGE_CODES, themeCss, type LanguageCode } from "@/lib/languages";
 import type { BackMode, Description, Insight } from "@/lib/schema";
+import { forgetSpeech } from "@/lib/tts-client";
 import { getSession, lock, unlock, type SessionState } from "@/lib/session-client";
 import { SpeakButton } from "./speak-button";
 import { BUILD } from "@/lib/build-info";
@@ -261,6 +262,7 @@ export default function Flashcards() {
     setPendingDelete(null);
     if (!target) return;
     const key = entryKey(target, cfg.caseSensitiveKeys);
+    void forgetSpeech(langCode, key); // drop any cached audio for the removed word
     const nextSaved = savedWords.filter((w) => entryKey(w, cfg.caseSensitiveKeys) !== key).join("\n");
     const nextDeck = deck.filter((w) => entryKey(w, cfg.caseSensitiveKeys) !== key);
     setRaw(nextSaved);
