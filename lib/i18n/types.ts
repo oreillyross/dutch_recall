@@ -34,12 +34,18 @@ export interface Messages {
     related: string;
     // Dutch-style back
     grammar: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    noMatches: string;
   };
 
   words: {
     title: string;
     help: string;
     savedAria: string;
+    legendAria: string;
+    legendExplained: string;
+    legendPending: string;
     removeAria: (w: string) => string;
     placeholderFirst: string;
     placeholderMore: string;

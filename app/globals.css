@@ -170,3 +170,23 @@ dialog.confirm p { margin: 0; line-height: 1.5; }
 .build div { display: flex; gap: 8px; }
 .build dt { color: var(--muted); }
 .build dd { margin: 0; font-weight: 500; }
+
+/* Words tab: compact add box, prominent save, explained-state colour key */
+textarea.add { min-height: 0; height: 150px; overflow-y: auto; resize: vertical; }
+.btn.save-words { padding: 14px 28px; font-size: 17px; font-weight: 700; box-shadow: 0 8px 20px -10px var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 22px 0 10px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 1px solid var(--muted); display: inline-block; }
+.dot.done { background: var(--accent); border-color: var(--accent); }
+.pill { background: var(--surface); }
+.pill.done { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Cards tab: unobtrusive typeahead */
+.search { position: relative; margin-bottom: 10px; }
+.search input { width: 100%; padding: 7px 12px; font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; }
+.search input:focus { background: var(--surface); }
+.search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hits { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 30px -16px rgba(0,0,0,.4); max-height: 260px; overflow-y: auto; }
+.hits li { padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+.hits li[aria-selected="true"] { background: var(--accent-soft); }
+.hits li.none { color: var(--muted); cursor: default; }

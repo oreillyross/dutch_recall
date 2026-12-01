@@ -30,12 +30,18 @@ export const buildEn = (l: LanguageConfig): Messages => ({
     goodToKnow: "Good to know",
     related: "Related",
     grammar: "Grammar",
+    searchPlaceholder: "Search your words…",
+    searchAria: "Search saved words",
+    noMatches: "No matching words",
   },
 
   words: {
     title: `Your ${l.name} words`,
     help: "One word or phrase per line. Duplicates and blank lines are ignored. Saved words are locked; remove one with its ×.",
     savedAria: "Saved words",
+    legendAria: "Colour key",
+    legendExplained: "Has an explanation",
+    legendPending: "No explanation yet",
     removeAria: (w) => `Remove ${w}`,
     placeholderFirst: l.ui.placeholderWords.join("\n"),
     placeholderMore: "Add more words…",
