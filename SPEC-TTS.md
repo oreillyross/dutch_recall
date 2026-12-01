@@ -100,8 +100,14 @@ export async function forgetSpeech(lang: LanguageCode, entryKey: string, deps?: 
 ```
 
 **Cache key.** A synthetic same-origin URL string, e.g. `/tts/<lang>/<entryKey>?v=<voiceId>-<model>`. `entryKey` is the
-existing `entryKey()` (so German `Essen` and `essen` stay distinct). Including voice and model means **changing the
-voice or model automatically regenerates**. Store in `caches.open("tts-v1")`.
+existing `entryKey()` (so German `Essen` and `essen` stay distinct), **passed through `encodeURIComponent` before it goes
+into the path**. Saved words can contain `#`, `?` or `/`, and the Cache API ignores URL fragments, so an unencoded
+`foo#bar` and `foo#baz` would collapse to one key and play each other's audio. Including voice and model means
+**changing the voice or model automatically regenerates**. Store in `caches.open("tts-v1")`.
+
+**Service worker.** `public/sw.js` deletes every cache except `langcards-v2` when it activates, which would wipe
+`tts-v1` on every app update (and break offline playback). Change its cleanup to keep `tts-v1` too, e.g. keep any cache
+in an allow-list `[CACHE, "tts-v1"]`. Do **not** version `tts-v1` into `CACHE`; the audio must outlive app releases.
 
 **`getSpeech` algorithm**
 1. Cache hit → return the stored blob. **Zero network calls.** Works offline.
@@ -157,6 +163,7 @@ already cached, so the second tap plays instantly inside a fresh gesture. Must b
   A second tap (any number, any speed) plays the **cached** audio with **no additional request** (test: N rapid taps on an
   uncached word → exactly **one** request; further taps → zero).
 - After a reload, and with the network off, a previously heard word still plays.
+- A service-worker update (new `CACHE` version) does **not** delete cached audio: a previously heard word still plays offline afterwards.
 - Unlocked-only: with `ACCESS_CODE` set and no session cookie, `/api/speak` returns 401 and the UI shows the locked state.
   With `ACCESS_CODE` unset in production, `/api/speak` returns 503.
 - Changing `voiceId` or `model` in config makes the next tap regenerate; removing a word deletes its cached audio.
@@ -170,7 +177,7 @@ already cached, so the second tap plays instantly inside a fresh gesture. Must b
   behaviour above) and Android Chrome.
 
 ### Tests (vitest, node)
-- `lib/tts-client.test.ts`: cache hit makes zero fetches; concurrent calls share one fetch; the in-flight entry is removed
+- `lib/tts-client.test.ts`: `foo#bar` and `foo#baz` (and entries with `?` or `/`) get **distinct** cache keys; cache hit makes zero fetches; concurrent calls share one fetch; the in-flight entry is removed
   after both success and failure; the cache key changes with voice/model/language and keeps German case distinct;
   `forgetSpeech` removes all variants; works when `caches` is unavailable.
 - `app/api/speak/route.test.ts` (or `lib/speak.test.ts` if the handler logic is extracted): the order of checks (429 → 401 →
@@ -180,7 +187,8 @@ already cached, so the second tap plays instantly inside a fresh gesture. Must b
 1. `tts` field on `LanguageConfig` (unset everywhere) + `/api/speak` + route tests. Ships dark.
 2. `lib/tts-client.ts` + tests (cache, dedupe, forget).
 3. i18n strings + `SpeakButton` in `.scene` + states, behind `cfg.tts`.
-4. Wire `forgetSpeech` into `confirmDelete`; `.env.example`, README.
+4. Wire `forgetSpeech` into `confirmDelete`; keep `tts-v1` in the `public/sw.js` activation cleanup (section 3);
+   `.env.example`, README.
 5. Set the real Dutch `voiceId`; manual check on desktop, iPhone, Android. **Release.**
 6. **Rollout to de, fr, it (config only, one language per PR).** For each: audition a voice for that language in the Voice
    Library, add `tts: { voiceId, model }` to its config, listen to its five `placeholderWords`, merge. No code changes.
