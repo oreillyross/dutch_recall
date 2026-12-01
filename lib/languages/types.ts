@@ -8,6 +8,14 @@ export type Palette = {
   dark: { color: string; ink: string; soft: string };
 };
 
+/** Pronunciation voice (ElevenLabs). */
+export type TtsConfig = {
+  /** ElevenLabs voice id. Not a secret. */
+  voiceId: string;
+  /** ElevenLabs model id, e.g. "eleven_multilingual_v2". Change here to swap models. */
+  model: string;
+};
+
 /** Everything language-specific lives here. A language cannot compile with a missing field. */
 export type LanguageConfig = {
   /** also the storage-key prefix and the `lang` of word text */
@@ -32,6 +40,8 @@ export type LanguageConfig = {
     placeholderWords: string[];
     manifestShortName: string;
   };
+  /** Pronunciation voice. Absent = no speaker button and no /api/speak for this language. */
+  tts?: TtsConfig;
   prompts: {
     insightSystem: string;
     descriptionSystem: string;
