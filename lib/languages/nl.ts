@@ -21,8 +21,8 @@ export const nl: LanguageConfig = {
     placeholderWords: ["gezellig", "aan de slag gaan", "uitzoeken", "de fiets", "het is niet mijn pakkie-an"],
     manifestShortName: "Langcards",
   },
-  // Sarah (ElevenLabs default voice) speaking Dutch via the multilingual model. Swap for a native Dutch voice later. Not a secret.
-  tts: { voiceId: "EXAVITQu4vr4xnSDxMaL", model: "eleven_multilingual_v2" },
+  // Netherlands Dutch voice, picked in the ElevenLabs Voice Library. Not a secret.
+  tts: { voiceId: "1kaeyJBMrPKD6MyO9LpA", model: "eleven_multilingual_v2" },
   prompts: {
     insightSystem: buildInsightSystem({
       name: "Dutch",
