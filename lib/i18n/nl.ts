@@ -28,12 +28,18 @@ export const nl: Messages = {
     goodToKnow: "Goed om te weten",
     related: "Verwant",
     grammar: "Grammatica",
+    searchPlaceholder: "Zoek in je woorden…",
+    searchAria: "Zoek opgeslagen woorden",
+    noMatches: "Geen woorden gevonden",
   },
 
   words: {
     title: "Jouw Nederlandse woorden",
     help: "Eén woord of uitdrukking per regel. Dubbele woorden en lege regels worden genegeerd. Opgeslagen woorden zijn vergrendeld; verwijder ze met het ×.",
     savedAria: "Opgeslagen woorden",
+    legendAria: "Kleurenlegenda",
+    legendExplained: "Heeft uitleg",
+    legendPending: "Nog geen uitleg",
     removeAria: (w) => `Verwijder ${w}`,
     placeholderFirst: "gezellig\naan de slag gaan\nuitzoeken\nde fiets\nhet is niet mijn pakkie-an",
     placeholderMore: "Voeg meer woorden toe…",

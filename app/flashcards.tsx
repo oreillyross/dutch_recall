@@ -40,6 +40,9 @@ export default function Flashcards() {
   const [usage, setUsage] = useState<UsageTotals>(emptyUsage);
   const [flipped, setFlipped] = useState(false);
   const [fetchState, setFetchState] = useState<BackState<never>>({ status: "idle" });
+  const [query, setQuery] = useState(""); // Cards-tab typeahead
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeHit, setActiveHit] = useState(0);
 
   const reqId = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -71,6 +74,7 @@ export default function Flashcards() {
     removeItem(k.access); // legacy plaintext access code from older versions
     setUsage(getItem<UsageTotals>(k.usage, emptyUsage()));
     setDraft("");
+    setQuery("");
     setFlipped(false);
     setFetchState({ status: "idle" });
     setSettingsSaved(false);
@@ -123,6 +127,19 @@ export default function Flashcards() {
   const savedWords = parseWords(raw, cfg.caseSensitiveKeys);
   const draftCount = parseWords(draft, cfg.caseSensitiveKeys).length;
   const count = parseWords(`${raw}\n${draft}`, cfg.caseSensitiveKeys).length;
+  const hasExplanation = (w: string) => {
+    const k = entryKey(w, cfg.caseSensitiveKeys);
+    return k in insights || k in descriptions;
+  };
+  const hits = (() => {
+    const q = foldForSearch(query.trim());
+    if (!q) return [];
+    return deck
+      .map((w, i) => ({ w, i }))
+      .filter(({ w }) => foldForSearch(w).includes(q))
+      .sort((a, b) => Number(foldForSearch(b.w).startsWith(q)) - Number(foldForSearch(a.w).startsWith(q)) || a.i - b.i)
+      .slice(0, 8);
+  })();
 
   useEffect(() => {
     const d = dialogRef.current;
@@ -253,16 +270,33 @@ export default function Flashcards() {
   };
 
   const saveWords = () => {
-    const merged = parseWords(`${raw}\n${draft}`, cfg.caseSensitiveKeys);
+    const cs = cfg.caseSensitiveKeys;
+    const merged = parseWords(`${raw}\n${draft}`, cs);
+    const known = new Set(savedWords.map((w) => entryKey(w, cs)));
+    const added = parseWords(draft, cs).filter((w) => !known.has(entryKey(w, cs)));
+    const mergedKeys = new Set(merged.map((w) => entryKey(w, cs)));
+    // Just-added words first, then everything else in its existing order.
+    const addedKeys = new Set(added.map((w) => entryKey(w, cs)));
+    const rest = deck.filter((w) => mergedKeys.has(entryKey(w, cs)) && !addedKeys.has(entryKey(w, cs)));
+    const restKeys = new Set(rest.map((w) => entryKey(w, cs)));
+    const orphans = merged.filter((w) => !addedKeys.has(entryKey(w, cs)) && !restKeys.has(entryKey(w, cs)));
+    const nextDeck = [...added, ...rest, ...(shuffleOn ? shuffled(orphans) : orphans)];
     const mergedRaw = merged.join("\n");
-    const nextDeck = shuffleOn ? shuffled(merged) : merged;
     setRaw(mergedRaw);
     setDraft("");
+    setQuery("");
     setItem(KEYS.raw, mergedRaw);
     setItem(KEYS.deck, nextDeck);
     setDeck(nextDeck);
-    resetCard(0);
+    resetCard(added.length ? 0 : Math.min(index, Math.max(nextDeck.length - 1, 0)));
     setTab("cards");
+  };
+
+  const jumpTo = (i: number) => {
+    resetCard(i);
+    setQuery("");
+    setSearchOpen(false);
+    setActiveHit(0);
   };
 
   // Keyboard: Space flips, arrows navigate (ignored while typing).
@@ -311,6 +345,64 @@ export default function Flashcards() {
       <section className="panel" id="panel-cards" role="tabpanel" aria-labelledby="tab-cards" hidden={tab !== "cards"}>
         {hasDeck ? (
           <div id="deck">
+            <div className="search">
+              <input
+                type="search"
+                role="combobox"
+                aria-expanded={searchOpen && query.trim() !== ""}
+                aria-controls="search-hits"
+                aria-autocomplete="list"
+                aria-activedescendant={hits.length ? `hit-${activeHit}` : undefined}
+                aria-label={t.cards.searchAria}
+                placeholder={t.cards.searchPlaceholder}
+                autoComplete="off"
+                spellCheck={false}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSearchOpen(true);
+                  setActiveHit(0);
+                }}
+                onFocus={() => setSearchOpen(true)}
+                onBlur={() => setSearchOpen(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" && hits.length) {
+                    e.preventDefault();
+                    setActiveHit((h) => (h + 1) % hits.length);
+                  } else if (e.key === "ArrowUp" && hits.length) {
+                    e.preventDefault();
+                    setActiveHit((h) => (h - 1 + hits.length) % hits.length);
+                  } else if (e.key === "Enter" && hits[activeHit]) {
+                    e.preventDefault();
+                    jumpTo(hits[activeHit].i);
+                  } else if (e.key === "Escape") {
+                    setQuery("");
+                    setSearchOpen(false);
+                  }
+                }}
+              />
+              {searchOpen && query.trim() !== "" && (
+                <ul className="hits" id="search-hits" role="listbox" aria-label={t.cards.searchAria}>
+                  {hits.length === 0 && <li className="none">{t.cards.noMatches}</li>}
+                  {hits.map(({ w, i }, n) => (
+                    <li
+                      key={w}
+                      id={`hit-${n}`}
+                      role="option"
+                      aria-selected={n === activeHit}
+                      className={hasExplanation(w) ? "done" : undefined}
+                      onMouseDown={(e) => {
+                        e.preventDefault(); // keep input focus until we handle the pick
+                        jumpTo(i);
+                      }}
+                      onMouseEnter={() => setActiveHit(n)}
+                    >
+                      <span lang={cfg.code}>{w}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="progress">
               <span>
                 {t.cards.progress(index + 1, deck.length)}
@@ -405,20 +497,9 @@ export default function Flashcards() {
           {t.words.title}
         </label>
         <p className="help">{t.words.help}</p>
-        {savedWords.length > 0 && (
-          <ul className="pills" aria-label={t.words.savedAria}>
-            {savedWords.map((w) => (
-              <li key={w} className="pill">
-                <span lang={cfg.code}>{w}</span>
-                <button type="button" aria-label={t.words.removeAria(w)} onClick={() => setPendingDelete(w)}>
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
         <textarea
           id="words"
+          className="add"
           ref={textareaRef}
           spellCheck={false}
           value={draft}
@@ -439,11 +520,28 @@ export default function Flashcards() {
               {t.words.clearNew}
             </button>
           )}
-          <button className="btn primary" onClick={saveWords}>
+          <button className="btn primary save-words" onClick={saveWords}>
             {t.words.save}
           </button>
         </div>
-
+        {savedWords.length > 0 && (
+          <>
+            <div className="legend" role="group" aria-label={t.words.legendAria}>
+              <span><i className="dot done" aria-hidden="true" /> {t.words.legendExplained}</span>
+              <span><i className="dot" aria-hidden="true" /> {t.words.legendPending}</span>
+            </div>
+            <ul className="pills" aria-label={t.words.savedAria}>
+              {savedWords.map((w) => (
+                <li key={w} className={`pill${hasExplanation(w) ? " done" : ""}`}>
+                  <span lang={cfg.code}>{w}</span>
+                  <button type="button" aria-label={t.words.removeAria(w)} onClick={() => setPendingDelete(w)}>
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="panel settings" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden={tab !== "settings"}>
@@ -590,6 +688,11 @@ export default function Flashcards() {
       </section>
     </div>
   );
+}
+
+/** Case- and accent-insensitive form used for typeahead matching. */
+function foldForSearch(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 function fmtCost(n: number) {
