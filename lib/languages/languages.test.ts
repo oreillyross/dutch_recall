@@ -37,3 +37,18 @@ describe("language configs", () => {
     expect(() => resolveLanguage("constructor")).toThrow();
   });
 });
+
+describe("pronunciation voices", () => {
+  it("every configured voice id looks like an ElevenLabs id (20 letters/digits), so a truncated paste is caught", () => {
+    for (const c of Object.values(CONFIGS)) {
+      if (!c.tts) continue;
+      expect(c.tts.voiceId).toMatch(/^[A-Za-z0-9]{20}$/);
+      expect(c.tts.model).toBe("eleven_multilingual_v2");
+    }
+  });
+
+  it("Dutch has a voice; the other languages get theirs later (config only)", () => {
+    expect(CONFIGS.nl.tts).toBeDefined();
+    for (const code of ["de", "fr", "it"] as const) expect(CONFIGS[code].tts).toBeUndefined();
+  });
+});
