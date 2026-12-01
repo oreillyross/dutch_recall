@@ -139,6 +139,16 @@ describe("/api/speak", () => {
     expect((await call({ entry: "x", target: "nl" }, vi.fn(async () => new Response(new Uint8Array(0), { status: 200 })))).status).toBe(502);
   });
 
+  it("returns 502 when the audio stream fails after the headers arrive", async () => {
+    const broken = vi.fn(
+      async () =>
+        new Response(new ReadableStream({ start: (c) => c.error(new Error("stream died")) }), { status: 200 }),
+    );
+    const res = await call({ entry: "x", target: "nl" }, broken);
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe("Could not generate audio.");
+  });
+
   it("logs characters, model and voice but never the key or the word", async () => {
     await call({ entry: "gezellig", target: "nl" });
     const logged = (console.log as unknown as { mock: { calls: unknown[][] } }).mock.calls.flat().join(" ");

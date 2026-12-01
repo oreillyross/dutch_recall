@@ -74,7 +74,13 @@ export async function handleSpeak(req: Request, { configs = CONFIGS, fetchImpl =
     return json({ error: "Could not generate audio." }, 502);
   }
 
-  const audio = await upstream.arrayBuffer();
+  let audio: ArrayBuffer;
+  try {
+    audio = await upstream.arrayBuffer(); // the stream can still fail, or the timeout fire, after the headers arrive
+  } catch (err) {
+    console.error("tts upstream read error", (err as Error)?.name);
+    return json({ error: "Could not generate audio." }, 502);
+  }
   if (audio.byteLength === 0) return json({ error: "Could not generate audio." }, 502);
   console.log("tts usage", JSON.stringify({ chars: entry.length, model: tts.model, voiceId: tts.voiceId }));
   // The browser keeps its own copy; no shared cache may hold an authenticated response.
