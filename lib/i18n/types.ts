@@ -95,6 +95,15 @@ export interface Messages {
     reset: string;
   };
 
+  tts: {
+    play: (word: string) => string;
+    loading: string;
+    needsAccess: string;
+    failed: string;
+    tooManyRequests: string;
+    tapAgain: string;
+  };
+
   pwa: {
     installTitle: string;
     installAria: string;

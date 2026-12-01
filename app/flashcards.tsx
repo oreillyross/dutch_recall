@@ -5,6 +5,7 @@ import { InsightError, fetchDescription, fetchInsight } from "@/lib/insight-clie
 import { CONFIGS, LANGUAGE_CODES, themeCss, type LanguageCode } from "@/lib/languages";
 import type { BackMode, Description, Insight } from "@/lib/schema";
 import { getSession, lock, unlock, type SessionState } from "@/lib/session-client";
+import { SpeakButton } from "./speak-button";
 import { BUILD } from "@/lib/build-info";
 import { APP_NAME, buildMessages, type Messages } from "@/lib/i18n";
 import { getItem, keysFor, migrateCaches, readBackMode, readLang, removeItem, saveLang, setItem } from "@/lib/storage";
@@ -412,6 +413,16 @@ export default function Flashcards() {
               </div>
             </div>
             <div className="scene">
+              {cfg.tts && !flipped && tab === "cards" && (
+                <SpeakButton
+                  key={`${langCode}:${word}`}
+                  entry={word}
+                  lang={langCode}
+                  tts={cfg.tts}
+                  locked={!!session?.required && !session.unlocked}
+                  t={t}
+                />
+              )}
               <div className={`card${flipped ? " flipped" : ""}`}>
                 <div
                   className="face card-front"

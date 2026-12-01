@@ -89,6 +89,15 @@ export const nl: Messages = {
     reset: "Herstel",
   },
 
+  tts: {
+    play: (word) => `Spreek ${word} uit`,
+    loading: "Audio laden…",
+    needsAccess: "Ontgrendel in Instellingen",
+    failed: "Audio niet beschikbaar",
+    tooManyRequests: "Te veel verzoeken. Probeer het zo opnieuw.",
+    tapAgain: "Tik nogmaals om af te spelen",
+  },
+
   pwa: {
     installTitle: "Installeer Langcards",
     installAria: "App installeren",

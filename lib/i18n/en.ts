@@ -91,6 +91,15 @@ export const buildEn = (l: LanguageConfig): Messages => ({
     reset: "Reset",
   },
 
+  tts: {
+    play: (word) => `Pronounce ${word}`,
+    loading: "Loading audio…",
+    needsAccess: "Unlock in Settings",
+    failed: "Audio unavailable",
+    tooManyRequests: "Too many requests. Try again shortly.",
+    tapAgain: "Tap again to play",
+  },
+
   pwa: {
     installTitle: "Install Langcards",
     installAria: "Install app",
