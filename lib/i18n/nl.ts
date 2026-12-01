@@ -51,6 +51,15 @@ export const nl: Messages = {
     remove: "Verwijderen",
   },
 
+  tts: {
+    play: (word) => `Spreek ${word} uit`,
+    loading: "Uitspraak laden…",
+    needsAccess: "Ontgrendel in Instellingen om de uitspraak te horen.",
+    failed: "Uitspraak afspelen mislukt.",
+    tooManyRequests: "Te veel verzoeken. Probeer het zo opnieuw.",
+    tapAgain: "Tik nogmaals om af te spelen.",
+  },
+
   settings: {
     title: "Instellingen",
     accessCode: "Toegangscode",

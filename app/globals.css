@@ -190,3 +190,16 @@ textarea.add { min-height: 0; height: 150px; overflow-y: auto; resize: vertical;
 .hits li { padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 15px; }
 .hits li[aria-selected="true"] { background: var(--accent-soft); }
 .hits li.none { color: var(--muted); cursor: default; }
+
+/* Pronunciation button: a sibling of .card (never inside the flip face), top-right of the card front */
+.scene { position: relative; }
+.speak {
+  position: absolute; z-index: 2; top: 12px; right: 12px; width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer;
+}
+.speak:hover:not(:disabled), .speak.playing { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.speak:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.speak:disabled { opacity: .55; cursor: default; }
+.speak .spin { width: 16px; height: 16px; border-color: var(--line); border-top-color: var(--accent); }
+.speak-msg { position: absolute; z-index: 2; top: 60px; right: 14px; max-width: 220px; text-align: right; font-size: 13px; color: var(--muted); }
+.speak-msg:empty { display: none; }

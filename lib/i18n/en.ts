@@ -53,6 +53,15 @@ export const buildEn = (l: LanguageConfig): Messages => ({
     remove: "Remove",
   },
 
+  tts: {
+    play: (word) => `Pronounce ${word}`,
+    loading: "Loading pronunciation…",
+    needsAccess: "Unlock in Settings to hear pronunciation.",
+    failed: "Couldn't play the pronunciation.",
+    tooManyRequests: "Too many requests. Try again in a moment.",
+    tapAgain: "Tap again to play.",
+  },
+
   settings: {
     title: "Settings",
     accessCode: "Access code",

@@ -57,6 +57,15 @@ export interface Messages {
     remove: string;
   };
 
+  tts: {
+    play: (word: string) => string;
+    loading: string;
+    needsAccess: string;
+    failed: string;
+    tooManyRequests: string;
+    tapAgain: string;
+  };
+
   settings: {
     title: string;
     accessCode: string;

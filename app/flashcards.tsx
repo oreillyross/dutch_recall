@@ -9,9 +9,12 @@ import { BUILD } from "@/lib/build-info";
 import { APP_NAME, buildMessages, type Messages } from "@/lib/i18n";
 import { getItem, keysFor, migrateCaches, readBackMode, readLang, removeItem, saveLang, setItem } from "@/lib/storage";
 import { emptyUsage, recordCall, recordError, type UsageTotals } from "@/lib/usage";
+import { TtsError, getSpeech } from "@/lib/tts-client";
+import { playBlob, primeAudio, restart, stopPlayback } from "@/lib/tts-player";
 import { entryKey, parseWords, shuffled } from "@/lib/words";
 
 type Tab = "cards" | "words" | "settings" | "usage";
+type TtsState = { status: "idle" } | { status: "loading" } | { status: "playing" } | { status: "tapAgain" } | { status: "error"; message: string };
 type BackState<T = Insight> =
   | { status: "idle" }
   | { status: "loading" }
@@ -44,7 +47,11 @@ export default function Flashcards() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeHit, setActiveHit] = useState(0);
 
+  const [tts, setTts] = useState<TtsState>({ status: "idle" }); // pronunciation button on the card front
+
   const reqId = useRef(0);
+  const ttsToken = useRef(0); // bumped whenever audio must be abandoned (card change, flip, tab change)
+  const readyRef = useRef<{ word: string; blob: Blob } | null>(null); // fetched but blocked by autoplay rules: next tap plays it synchronously
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
@@ -52,8 +59,19 @@ export default function Flashcards() {
   const cfg = CONFIGS[langCode];
   const KEYS = useMemo(() => keysFor(langCode), [langCode]);
 
+  /** Abandon any pronunciation in progress: stop playback, ignore a request still in flight, clear its message. */
+  const stopAudio = useCallback(() => {
+    ttsToken.current++;
+    readyRef.current = null;
+    stopPlayback();
+    setTts((s) => (s.status === "idle" ? s : { status: "idle" }));
+  }, []);
+
+  useEffect(() => stopAudio, [stopAudio]); // on unmount
+
   // Load everything saved for one language (client only).
   const hydrate = useCallback((code: LanguageCode) => {
+    stopAudio();
     const k = keysFor(code);
     migrateCaches(k); // old Dutch-specific cache field names -> language-neutral ones
     const d = getItem<string[]>(k.deck, []);
@@ -79,7 +97,7 @@ export default function Flashcards() {
     setFetchState({ status: "idle" });
     setSettingsSaved(false);
     return d.length;
-  }, []);
+  }, [stopAudio]);
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -148,19 +166,24 @@ export default function Flashcards() {
     else if (!pendingDelete && d.open) d.close();
   }, [pendingDelete]);
 
-  const showTab = useCallback((t: Tab) => {
-    setTab(t);
-    if (t === "words") requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
-  }, []);
+  const showTab = useCallback(
+    (t: Tab) => {
+      if (t !== "cards") stopAudio();
+      setTab(t);
+      if (t === "words") requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
+    },
+    [stopAudio],
+  );
 
   const resetCard = useCallback((nextIndex: number) => {
+    stopAudio();
     reqId.current++; // invalidate any in-flight response
     setIndex(nextIndex);
     setFlipped(false);
     setFetchState({ status: "idle" });
     setItem(KEYS.index, nextIndex);
     if (backRef.current) backRef.current.scrollTop = 0;
-  }, [KEYS]);
+  }, [KEYS, stopAudio]);
 
   const loadInsight = useCallback(
     async (force: boolean, lang: BackMode = backMode) => {
@@ -239,12 +262,58 @@ export default function Flashcards() {
   const flip = useCallback(() => {
     if (!deck.length) return;
     if (!flipped) {
+      stopAudio();
       setFlipped(true);
       void loadInsight(false);
     } else {
       setFlipped(false);
     }
-  }, [deck.length, flipped, loadInsight]);
+  }, [deck.length, flipped, loadInsight, stopAudio]);
+
+  const startAudio = async (blob: Blob, token: number, forWord: string) => {
+    try {
+      await playBlob(blob, () => {
+        if (ttsToken.current === token) setTts({ status: "idle" });
+      });
+      if (token === ttsToken.current) setTts({ status: "playing" });
+    } catch (err) {
+      if (token !== ttsToken.current) return;
+      if ((err as DOMException)?.name === "NotAllowedError") {
+        // The browser dropped the gesture while we were fetching (iOS). The audio is ready: the next tap plays it at once.
+        readyRef.current = { word: forWord, blob };
+        setTts({ status: "tapAgain" });
+      } else {
+        setTts({ status: "error", message: t.tts.failed });
+      }
+    }
+  };
+
+  const speak = async () => {
+    const conf = cfg.tts;
+    if (!conf || !word || tts.status === "loading") return;
+    primeAudio(); // created inside the tap, so it counts as user-initiated
+    if (tts.status === "playing") {
+      restart(); // tapping again starts over
+      return;
+    }
+    const ready = readyRef.current;
+    if (ready && ready.word === word) {
+      readyRef.current = null;
+      void startAudio(ready.blob, ++ttsToken.current, word);
+      return;
+    }
+    const token = ++ttsToken.current;
+    setTts({ status: "loading" });
+    try {
+      const blob = await getSpeech({ entry: word, lang: langCode, tts: conf });
+      if (token !== ttsToken.current) return; // card changed meanwhile: the audio is cached, but don't play it on another card
+      await startAudio(blob, token, word);
+    } catch (err) {
+      if (token !== ttsToken.current) return;
+      const status = err instanceof TtsError ? err.status : undefined;
+      setTts({ status: "error", message: status === 401 ? t.tts.needsAccess : status === 429 ? t.tts.tooManyRequests : t.tts.failed });
+    }
+  };
 
   const go = useCallback(
     (delta: number) => {
@@ -318,6 +387,7 @@ export default function Flashcards() {
   if (!ready) return <div className="app" />;
 
   const hasDeck = deck.length > 0;
+  const lockedOut = !!session?.required && !session.unlocked;
   const long = !!word && (word.length > 22 || word.split(" ").length > 3);
 
   return (
@@ -412,6 +482,35 @@ export default function Flashcards() {
               </div>
             </div>
             <div className="scene">
+              {cfg.tts && !flipped && (
+                <>
+                  <button
+                    type="button"
+                    className={`speak${tts.status === "playing" ? " playing" : ""}`}
+                    onClick={(e) => {
+                      e.stopPropagation(); // never flips the card
+                      void speak();
+                    }}
+                    disabled={tts.status === "loading" || tts.status === "error" || lockedOut}
+                    aria-busy={tts.status === "loading"}
+                    aria-label={t.tts.play(word)}
+                    title={lockedOut ? t.tts.needsAccess : t.tts.play(word)}
+                  >
+                    {tts.status === "loading" ? (
+                      <span className="spin" aria-hidden="true" />
+                    ) : (
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                        <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+                      </svg>
+                    )}
+                  </button>
+                  <div className="speak-msg" role="status" aria-live="polite">
+                    {tts.status === "loading" ? t.tts.loading : tts.status === "tapAgain" ? t.tts.tapAgain : tts.status === "error" ? tts.message : ""}
+                  </div>
+                </>
+              )}
               <div className={`card${flipped ? " flipped" : ""}`}>
                 <div
                   className="face card-front"
