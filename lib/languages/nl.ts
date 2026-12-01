@@ -22,7 +22,7 @@ export const nl: LanguageConfig = {
     manifestShortName: "Langcards",
   },
   // Netherlands Dutch voice, picked in the ElevenLabs Voice Library. Not a secret.
-  tts: { voiceId: "1kaeyJBMrPKD6MyO9LpA", model: "eleven_multilingual_v2" },
+  tts: { voiceId: "lyMhRNSScIYS9YRQitfK", model: "eleven_multilingual_v2" },
   prompts: {
     insightSystem: buildInsightSystem({
       name: "Dutch",
