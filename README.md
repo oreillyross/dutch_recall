@@ -57,6 +57,7 @@ pnpm build
 | `OPENAI_API_KEY` | if provider is `openai` | none | OpenAI key |
 | `ACCESS_CODE` | no, recommended on a public URL | unset (open) | Shared secret, exchanged once for a session cookie |
 | `RATE_LIMIT_PER_MIN` | no | `30` | Max requests per IP per minute |
+| `ELEVENLABS_API_KEY` | only for the pronunciation button | unset | Server-only. `/api/speak` needs `ACCESS_CODE` in production and a language with a `tts` voice (see `SPEC-TTS.md`) |
 | `NEXT_PUBLIC_LANG` | no | `nl` | Language taught: `nl`, `de`, `fr` or `it` (build time) |
 
 Only the selected provider's key is needed. A missing key makes the card show a generic "server is not

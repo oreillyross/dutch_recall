@@ -2,9 +2,9 @@ import { de } from "./de";
 import { fr } from "./fr";
 import { it } from "./it";
 import { nl } from "./nl";
-import type { LanguageCode, LanguageConfig } from "./types";
+import type { LanguageCode, LanguageConfig, TtsConfig } from "./types";
 
-export type { LanguageCode, LanguageConfig };
+export type { LanguageCode, LanguageConfig, TtsConfig };
 
 export const CONFIGS: Record<LanguageCode, LanguageConfig> = { nl, de, fr, it };
 
