@@ -53,7 +53,9 @@ pnpm build
 | --- | --- | --- | --- |
 | `LLM_PROVIDER` | no | `anthropic` | `anthropic` or `openai` |
 | `LLM_MODEL` | no | per provider (below) | Override the model id |
-| `ANTHROPIC_API_KEY` | if provider is `anthropic` | none | Anthropic key |
+| `ANTHROPIC_API_KEY` | if provider is `anthropic` and no federation vars | none | Anthropic key |
+| `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID` | no | none | Workload Identity Federation (Vercel OIDC): when both are set the app uses short-lived tokens instead of `ANTHROPIC_API_KEY` |
+| `ANTHROPIC_SERVICE_ACCOUNT_ID` | no | none | Optional `svac_...` for federation |
 | `OPENAI_API_KEY` | if provider is `openai` | none | OpenAI key |
 | `ACCESS_CODE` | no, recommended on a public URL | unset (open) | Shared secret, exchanged once for a session cookie |
 | `RATE_LIMIT_PER_MIN` | no | `30` | Max requests per IP per minute |
