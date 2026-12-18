@@ -1,5 +1,4 @@
 import "server-only";
-import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import type { z } from "zod";
 import { generateText, Output, type LanguageModel } from "ai";
@@ -10,6 +9,7 @@ import {
   openAIReasoningEffort,
   type Provider,
 } from "./models";
+import { AnthropicAuthError, anthropicProvider } from "./anthropic-auth";
 import { LANG, type LanguageConfig } from "./languages";
 import { descriptionSchema, insightSchema, type Description, type Insight } from "./schema";
 
@@ -33,10 +33,13 @@ function getProvider(): Provider {
 
 function getModel(provider: Provider): { model: LanguageModel; id: string } {
   if (provider === "anthropic") {
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) throw new ConfigError("ANTHROPIC_API_KEY is not set on the server");
     const id = process.env.LLM_MODEL || DEFAULT_MODELS.anthropic;
-    return { model: createAnthropic({ apiKey })(id), id };
+    try {
+      return { model: anthropicProvider()(id), id };
+    } catch (err) {
+      if (err instanceof AnthropicAuthError) throw new ConfigError(err.message);
+      throw err;
+    }
   }
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new ConfigError("OPENAI_API_KEY is not set on the server");
